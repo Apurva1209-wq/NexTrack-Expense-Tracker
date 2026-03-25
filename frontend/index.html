@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NexTrack - Premium Expense Tracker</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+    <!-- Notification Toast -->
+    <div id="toast" class="toast hidden"></div>
+
+    <!-- Auth View -->
+    <div id="auth-view" class="view active">
+        <div class="glass-card auth-card" style="position: relative;">
+            <button class="theme-toggle-btn" onclick="toggleTheme()" style="position: absolute; top: 15px; right: 15px;" title="Toggle Theme">Light Mode</button>
+            <h1 class="brand-title">NexTrack <span class="accent">.</span></h1>
+            <p class="subtitle">Master your finances today</p>
+            
+            <div class="tabs">
+                <button id="tab-login" class="tab active" onclick="switchAuthTab('login')">Login</button>
+                <button id="tab-register" class="tab" onclick="switchAuthTab('register')">Register</button>
+            </div>
+
+            <form id="auth-form">
+                <div class="input-group">
+                    <label for="username">Username</label>
+                    <input type="text" id="username" required autocomplete="off" placeholder="Enter your username">
+                </div>
+                <div class="input-group">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" required placeholder="Enter your password">
+                </div>
+                <button type="submit" id="auth-submit-btn" class="primary-btn">Login</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Dashboard View -->
+    <div id="dashboard-view" class="view hidden">
+        <nav class="sidebar glass-panel">
+            <div class="sidebar-header">
+                <h2>NexTrack<span class="accent">.</span></h2>
+            </div>
+            <ul class="nav-links">
+                <li class="active"><a href="#" onclick="showSection('overview')">Overview</a></li>
+                <li><a href="#" onclick="showSection('expenses')">All Expenses</a></li>
+                <li><a href="#" onclick="showSection('charts')">Analytics</a></li>
+            </ul>
+            <div class="user-info">
+                <p>Welcome, <span id="display-username" class="accent">User</span></p>
+                <button id="logout-btn" class="secondary-btn">Logout</button>
+            </div>
+        </nav>
+
+        <main class="main-content">
+            <header class="top-nav">
+                <h1>Dashboard</h1>
+                <div style="display:flex; gap:1rem; align-items:center;">
+                    <button class="theme-toggle-btn" onclick="toggleTheme()" title="Toggle Theme">Light Mode</button>
+                    <button id="add-expense-btn" class="primary-btn" onclick="openExpenseModal()">+ Add Expense</button>
+                </div>
+            </header>
+
+            <div id="section-overview" class="content-section active">
+                <div class="stats-grid">
+                    <div class="stat-card glass-panel">
+                        <h3>Total Expenses</h3>
+                        <p class="stat-value highlight" id="total-expenses-val">₹0.00</p>
+                    </div>
+                    <div class="stat-card glass-panel">
+                        <h3>This Month</h3>
+                        <p class="stat-value highlight-alt" id="month-expenses-val">₹0.00</p>
+                    </div>
+                </div>
+
+                <div class="overview-grid">
+                    <div class="glass-panel recent-expenses">
+                        <h3>Recent Expenses</h3>
+                        <div class="expense-list" id="recent-expenses-list">
+                            <!-- Populated via JS -->
+                        </div>
+                    </div>
+                    <div class="glass-panel quick-chart">
+                        <h3>Category Breakdown</h3>
+                        <canvas id="quickPieChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <div id="section-expenses" class="content-section hidden">
+                <div class="glass-panel filter-bar">
+                    <div class="filter-group">
+                        <label>Month</label>
+                        <input type="text" id="filter-month" placeholder="mm-yyyy" onfocus="(this.type='month')" onblur="(this.value === '' ? this.type='text' : null)" onchange="fetchExpenses()">
+                    </div>
+                    <div class="filter-group">
+                        <label>Date</label>
+                        <input type="date" id="filter-date" onchange="fetchExpenses()">
+                    </div>
+                    <div class="filter-group">
+                        <label>Category</label>
+                        <div class="category-wrapper">
+                            <select id="filter-category" onchange="fetchExpenses()">
+                                <option value="">All Categories</option>
+                                <!-- Populated via JS -->
+                            </select>
+                            <button type="button" class="icon-btn" onclick="openCategoryPrompt()" title="Add Category">+</button>
+                        </div>
+                    </div>
+                    <button class="secondary-btn" onclick="clearFilters()">Clear</button>
+                </div>
+                
+                <div class="table-container glass-panel">
+                    <table class="expense-table">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Title</th>
+                                <th>Category</th>
+                                <th>Amount</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="all-expenses-tbody">
+                            <!-- Populated via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="section-charts" class="content-section hidden">
+                 <div class="glass-panel chart-container" style="margin-bottom: 1.5rem;">
+                     <h3>Month Over Month Spending</h3>
+                     <canvas id="allMonthsChart" style="max-height: 280px;"></canvas>
+                 </div>
+                 
+                 <div class="filter-bar glass-panel" style="margin-bottom: 20px;">
+                     <div class="filter-group">
+                        <label>Select Month for Category Summary</label>
+                        <input type="text" id="summary-month" placeholder="mm-yyyy" onfocus="(this.type='month')" onblur="(this.value === '' ? this.type='text' : null)" onchange="fetchSummary()">
+                    </div>
+                 </div>
+                 <div class="charts-grid">
+                    <div class="glass-panel chart-container">
+                        <h3>Monthly Category Distribution</h3>
+                        <canvas id="monthlyPieChart"></canvas>
+                    </div>
+                    <div class="glass-panel chart-container">
+                        <h3>Expenses by Category (Bar)</h3>
+                        <canvas id="monthlyBarChart"></canvas>
+                    </div>
+                 </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Add/Edit Expense Modal -->
+    <div id="expense-modal" class="modal hidden">
+        <div class="modal-content glass-card">
+            <div class="modal-header">
+                <h2 id="modal-title">Add Expense</h2>
+                <span class="close-btn" onclick="closeExpenseModal()">&times;</span>
+            </div>
+            <form id="expense-form">
+                <input type="hidden" id="expense-id">
+                <div class="input-group">
+                    <label>Title</label>
+                    <input type="text" id="expense-title" required>
+                </div>
+                <div class="input-group">
+                    <label>Amount (₹)</label>
+                    <input type="number" id="expense-amount" step="0.01" min="0.01" required>
+                </div>
+                <div class="input-group">
+                    <label>Date</label>
+                    <input type="date" id="expense-date" required>
+                </div>
+                <div class="input-group">
+                    <label>Category</label>
+                    <div class="category-wrapper">
+                        <select id="expense-category" required>
+                            <!-- Populated via JS -->
+                        </select>
+                        <button type="button" class="icon-btn" onclick="openCategoryPrompt()" title="Add Category">+</button>
+                    </div>
+                </div>
+                <div class="input-group">
+                    <label>Notes (Optional)</label>
+                    <textarea id="expense-notes" rows="2"></textarea>
+                </div>
+                <button type="submit" class="primary-btn full-width">Save Expense</button>
+            </form>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
